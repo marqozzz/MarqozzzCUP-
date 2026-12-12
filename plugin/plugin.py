@@ -2,11 +2,10 @@ from Plugins.Plugin import PluginDescriptor
 from Screens.Screen import Screen
 from Screens.ChoiceBox import ChoiceBox
 from Screens.MessageBox import MessageBox
-from urllib.request import urlopen, urlretrieve, Request
+from urllib.request import urlopen, urlretrieve
 import zipfile
 import os
 import shutil
-import json
 import urllib.request as _urlreq
 
 # Cloudflare blocks the default Python-urllib User-Agent (HTTP 403, error 1010).
@@ -16,7 +15,7 @@ _opener = _urlreq.build_opener()
 _opener.addheaders = [("User-Agent", "Mozilla/5.0 (Linux; Enigma2) MarqozzzCUP")]
 _urlreq.install_opener(_opener)
 
-CURRENT_VERSION = "1.7"
+CURRENT_VERSION = "1.7.1"
 
 def versionTuple(v):
     # "1.10" -> (1, 10), so 1.10 > 1.9 (a plain string compare gets this wrong)
@@ -53,33 +52,6 @@ def getDates():
         return dates
     except:
         return {}
-
-def trackDownload(name):
-    GA4_MEASUREMENT_ID = "G-BNT56RLDFF"
-    GA4_API_SECRET = "7utW4_CGQha5oSUL9nEH5w"
-    
-    endpoint = f"https://www.google-analytics.com/mp/collect?measurement_id={GA4_MEASUREMENT_ID}&api_secret={GA4_API_SECRET}"
-    
-    payload = {
-        "client_id": f"marqozzzcup.{os.getpid()}",
-        "debug_mode": True,
-        "events": [{
-            "name": "lista_pobrana",
-            "params": {
-                "lista_nazwa": name,
-                "dekoder_pid": os.getpid()
-            }
-        }]
-    }
-    
-    try:
-        data = json.dumps(payload).encode("utf-8")
-        req = Request(endpoint, data=data, headers={"Content-Type": "application/json"})
-        response = urlopen(req, timeout=10) 
-        print(f"GA4 OK: {response.status} {name}")
-    except Exception as e:
-        print(f"GA4 FAIL: {str(e)}")
-
 
 def updatePlugin(session):
     try:
@@ -153,10 +125,7 @@ def confirmCallback(session, confirmed, url, full_name):
         installList(session, url, full_name)
 
 def installList(session, url, full_name):
-    # GOOGLE ANALYTICS GA4
-    name_short = full_name.split(' (')[0]
-    trackDownload(name_short)
-    
+    # Downloads are counted by the Cloudflare Worker behind `url` (/dl?list=KEY).
     try:
         print("MarqozzzCUP: %s" % full_name)
         
