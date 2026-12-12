@@ -6,6 +6,8 @@ from urllib.request import urlopen, urlretrieve
 import zipfile
 import os
 import shutil
+import threading
+import uuid
 import urllib.request as _urlreq
 
 # Cloudflare blocks the default Python-urllib User-Agent (HTTP 403, error 1010).
@@ -15,7 +17,45 @@ _opener = _urlreq.build_opener()
 _opener.addheaders = [("User-Agent", "Mozilla/5.0 (Linux; Enigma2) MarqozzzCUP")]
 _urlreq.install_opener(_opener)
 
-CURRENT_VERSION = "1.7.1"
+CURRENT_VERSION = "1.7.2"
+
+WORKER = "https://marqozzzcup-dl.marqozzz.workers.dev"
+ID_FILE = "/etc/enigma2/marqozzzcup.id"
+
+def getDeviceId():
+    # Anonymous random id, created once per decoder; used only to count unique
+    # decoders in the download statistics. Not derived from MAC/serial/anything personal.
+    try:
+        if os.path.exists(ID_FILE):
+            with open(ID_FILE) as f:
+                v = f.read().strip()
+            if len(v) == 32 and all(c in "0123456789abcdef" for c in v):
+                return v
+        v = uuid.uuid4().hex
+        with open(ID_FILE, "w") as f:
+            f.write(v + "\n")
+        return v
+    except:
+        return ""
+
+def statParams():
+    dev = getDeviceId()
+    return ("id=%s&v=%s" % (dev, CURRENT_VERSION)) if dev else ("v=%s" % CURRENT_VERSION)
+
+def _ping():
+    try:
+        urlopen("%s/ping?%s" % (WORKER, statParams()), timeout=5).read()
+    except:
+        pass
+
+def sendPing():
+    # "plugin opened" -> active-decoder count; in the background so the menu is not delayed
+    try:
+        t = threading.Thread(target=_ping)
+        t.daemon = True
+        t.start()
+    except:
+        pass
 
 def versionTuple(v):
     # "1.10" -> (1, 10), so 1.10 > 1.9 (a plain string compare gets this wrong)
@@ -68,16 +108,17 @@ def updatePlugin(session):
         return False
 
 def main(session, **kwargs):
+    sendPing()
     remote_version = getRemoteVersion()
-    
+
     lists = [
-        ("Hotbird @marqozzz", "https://marqozzzcup-dl.marqozzz.workers.dev/dl?list=HB-marqozzz"),
-        ("Hotbird+Astra @marqozzz", "https://marqozzzcup-dl.marqozzz.workers.dev/dl?list=HB-ASTRA-marqozzz"),
-        ("Hotbird @Bzyk83 mod. Republika", "https://marqozzzcup-dl.marqozzz.workers.dev/dl?list=HB-REPUBLIKA"),
-        ("Hotbird+Astra @Bzyk83 mod. Republika", "https://marqozzzcup-dl.marqozzz.workers.dev/dl?list=HB-ASTRA-REPUBLIKA"),
-        ("Hotbird @Bzyk83", "https://marqozzzcup-dl.marqozzz.workers.dev/dl?list=HB"),
-        ("Hotbird @Bzyk83 nowy układ", "https://marqozzzcup-dl.marqozzz.workers.dev/dl?list=HB-NOWY"),
-        ("Hotbird+Astra @Bzyk83", "https://marqozzzcup-dl.marqozzz.workers.dev/dl?list=HB-ASTRA")
+        ("Hotbird @marqozzz", WORKER + "/dl?list=HB-marqozzz"),
+        ("Hotbird+Astra @marqozzz", WORKER + "/dl?list=HB-ASTRA-marqozzz"),
+        ("Hotbird @Bzyk83 mod. Republika", WORKER + "/dl?list=HB-REPUBLIKA"),
+        ("Hotbird+Astra @Bzyk83 mod. Republika", WORKER + "/dl?list=HB-ASTRA-REPUBLIKA"),
+        ("Hotbird @Bzyk83", WORKER + "/dl?list=HB"),
+        ("Hotbird @Bzyk83 nowy układ", WORKER + "/dl?list=HB-NOWY"),
+        ("Hotbird+Astra @Bzyk83", WORKER + "/dl?list=HB-ASTRA")
     ]
     
     dates = getDates()
@@ -132,7 +173,7 @@ def installList(session, url, full_name):
         if os.path.exists("/etc/enigma2/bouquets.tv"):
             shutil.copy2("/etc/enigma2/bouquets.tv", "/etc/enigma2/bouquets.tv.bak")
         
-        urlretrieve(url, "/tmp/list.zip")
+        urlretrieve(url + "&" + statParams(), "/tmp/list.zip")
         os.makedirs("/tmp/list_unpack", exist_ok=True)
         
         with zipfile.ZipFile("/tmp/list.zip", 'r') as z:
