@@ -16,7 +16,14 @@ _opener = _urlreq.build_opener()
 _opener.addheaders = [("User-Agent", "Mozilla/5.0 (Linux; Enigma2) MarqozzzCUP")]
 _urlreq.install_opener(_opener)
 
-CURRENT_VERSION = "1.6"
+CURRENT_VERSION = "1.7"
+
+def versionTuple(v):
+    # "1.10" -> (1, 10), so 1.10 > 1.9 (a plain string compare gets this wrong)
+    try:
+        return tuple(int(x) for x in str(v).strip().split('.'))
+    except:
+        return (0,)
 
 def Plugins(**kwargs):
     return [
@@ -104,7 +111,7 @@ def main(session, **kwargs):
     dates = getDates()
     lists_display = []
     
-    if remote_version > CURRENT_VERSION:
+    if versionTuple(remote_version) > versionTuple(CURRENT_VERSION):
         lists_display.append(("Nowa wersja %s dostepna. Aktualizowac z %s?" % (remote_version, CURRENT_VERSION), "UPDATE", None))
     else:
         lists_display.append(("Plugin aktualny v%s" % CURRENT_VERSION, "CURRENT", None))
@@ -129,13 +136,13 @@ def choiceCallback(session, choice):
             url = choice[1]
             full_name = choice[0]
             session.openWithCallback(lambda confirmed: confirmCallback(session, confirmed, url, full_name), 
-                                   MessageBox, text="Zainstalowac liste?\\n\\n%s" % full_name, 
+                                   MessageBox, text="Zainstalowac liste?\n\n%s" % full_name, 
                                    type=MessageBox.TYPE_YESNO)
 
 def updateConfirm(session, confirmed):
     if confirmed:
         if updatePlugin(session):
-            session.open(MessageBox, text="Plugin zaktualizowany!\\nInterfejs zostanie zrestartowany za 5 sekund...", 
+            session.open(MessageBox, text="Plugin zaktualizowany!\nInterfejs zostanie zrestartowany za 5 sekund...", 
                         type=MessageBox.TYPE_INFO, timeout=5)
             os.system("(sleep 5 && killall -9 enigma2) &")
         else:
@@ -174,10 +181,34 @@ def installList(session, url, full_name):
         os.unlink("/tmp/list.zip")
         shutil.rmtree("/tmp/list_unpack")
         
-        session.open(MessageBox, text="Lista zainstalowana!\\n%s\\nPlikow: %d\\nInterfejs zostanie zrestartowany za 5 sekund..." % (full_name, files_copied), 
-                     type=MessageBox.TYPE_INFO, timeout=5)
-        
-        os.system("(sleep 5 && killall -9 enigma2) &")
-        
+        session.openWithCallback(lambda confirmed: restartCallback(session, confirmed),
+                                 MessageBox, text="Lista zainstalowana!\n%s\nPlikow: %d\n\nZrestartowac Enigme2 teraz?" % (full_name, files_copied),
+                                 type=MessageBox.TYPE_YESNO)
+
     except Exception as e:
-        session.open(MessageBox, text="Blad instalacji!\\n%s\\n%s" % (full_name, str(e)), type=MessageBox.TYPE_ERROR)
+        session.open(MessageBox, text="Blad instalacji!\n%s\n%s" % (full_name, str(e)), type=MessageBox.TYPE_ERROR)
+
+def reloadServices():
+    # Load the new lamedb + bouquets into the running Enigma2 so that a later
+    # normal shutdown does not overwrite the freshly installed files with the
+    # old in-memory list.
+    try:
+        from enigma import eDVBDB
+        db = eDVBDB.getInstance()
+        db.reloadServicelist()
+        db.reloadBouquets()
+        return True
+    except Exception as e:
+        print("MarqozzzCUP reload FAIL: %s" % str(e))
+        return False
+
+def restartCallback(session, confirmed):
+    if confirmed:
+        session.open(MessageBox, text="Interfejs zostanie zrestartowany za 5 sekund...",
+                     type=MessageBox.TYPE_INFO, timeout=5)
+        os.system("(sleep 5 && killall -9 enigma2) &")
+    else:
+        if reloadServices():
+            session.open(MessageBox, text="Lista wczytana bez restartu.", type=MessageBox.TYPE_INFO, timeout=3)
+        else:
+            session.open(MessageBox, text="Lista zostanie wczytana po restarcie Enigma2.", type=MessageBox.TYPE_INFO, timeout=5)
