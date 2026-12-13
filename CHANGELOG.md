@@ -3,6 +3,7 @@
 ## 13.12.2026
 - Picony Hotbird — 1001 picon
 - Picony Hotbird+Astra — 1746 picon
+- Plugin v1.8 — picony: podgląd i instalacja kompletu picon dla listy (wybór dysku, pytanie o nadpisanie)
 
 ## 12.12.2026
 - Plugin v1.7 — po instalacji listy pytanie, czy zrestartować Enigma2 (Nie = lista wczytana bez restartu)
