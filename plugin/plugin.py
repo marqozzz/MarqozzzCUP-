@@ -19,7 +19,7 @@ _urlreq.install_opener(_opener)
 
 import re
 
-CURRENT_VERSION = "1.8"
+CURRENT_VERSION = "1.8.1"
 
 WORKER = "https://marqozzzcup-dl.marqozzz.workers.dev"
 ID_FILE = "/etc/enigma2/marqozzzcup.id"
@@ -363,7 +363,7 @@ def piconPreviewShow(session, key, full_name, name, res, err):
     if info.get("credits"):
         text += "\n" + info["credits"]
     session.openWithCallback(lambda go: go and piconStart(session, key, full_name),
-                             PiconPreview, full_name, items, text)
+                             PiconPreview, name, items, text)
 
 def scaledPixmap(path, w, h):
     try:
@@ -396,11 +396,13 @@ if PREVIEW_OK:
 
         def __init__(self, session, title, items, text):
             Screen.__init__(self, session)
-            self.items = items[:6]
+            # Screen is a dict: never name an attribute items/keys/values/get/...
+            # (Enigma calls self.items() when it closes the screen)
+            self.picons = items[:6]
             self.title_text = "Podglad: %s" % title
             for i in range(6):
                 self["p%d" % i] = Pixmap()
-                self["c%d" % i] = Label(self.items[i][0] if i < len(self.items) else "")
+                self["c%d" % i] = Label(self.picons[i][0] if i < len(self.picons) else "")
             self["info"] = Label(text)
             self["keys"] = Label("OK = dalej (wybor miejsca)        EXIT = anuluj")
             self["actions"] = ActionMap(["OkCancelActions"],
@@ -420,10 +422,10 @@ if PREVIEW_OK:
                 pass
             for i in range(6):
                 w = self["p%d" % i]
-                if i >= len(self.items):
+                if i >= len(self.picons):
                     w.hide()
                     continue
-                pix, scaled = scaledPixmap(self.items[i][1], 220, 132)
+                pix, scaled = scaledPixmap(self.picons[i][1], 220, 132)
                 try:
                     if pix and w.instance:
                         if not scaled:
