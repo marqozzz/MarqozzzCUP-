@@ -3,8 +3,8 @@
 ## 13.12.2026
 - Plugin v1.8 — picony: podgląd i instalacja kompletu picon dla listy (wybór dysku, pytanie o nadpisanie)
 - Plugin v1.8.1 — poprawka: błąd Enigmy po zamknięciu podglądu picon
-- Picony Hotbird — 1003 picon
-- Picony Hotbird+Astra — 1748 picon
+- Picony Hotbird — 1007 picon
+- Picony Hotbird+Astra — 1752 picon
 
 ## 12.12.2026
 - Plugin v1.7 — po instalacji listy pytanie, czy zrestartować Enigma2 (Nie = lista wczytana bez restartu)
