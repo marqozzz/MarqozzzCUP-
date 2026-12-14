@@ -1,5 +1,9 @@
 # MarqozzzCUP — historia zmian list
 
+## 14.12.2026
+- Hotbird+Astra @marqozzz — lista z 14.12.2026
+- Hotbird @marqozzz — lista z 14.12.2026
+
 ## 13.12.2026
 - Plugin v1.8 — picony: podgląd i instalacja kompletu picon dla listy (wybór dysku, pytanie o nadpisanie)
 - Plugin v1.8.1 — poprawka: błąd Enigmy po zamknięciu podglądu picon
