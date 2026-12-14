@@ -3,6 +3,8 @@
 ## 14.12.2026
 - Hotbird+Astra @marqozzz — lista z 14.12.2026
 - Hotbird @marqozzz — lista z 14.12.2026
+- Picony Hotbird — 993 picon
+- Picony Hotbird+Astra — 1734 picon
 
 ## 13.12.2026
 - Plugin v1.8 — picony: podgląd i instalacja kompletu picon dla listy (wybór dysku, pytanie o nadpisanie)
