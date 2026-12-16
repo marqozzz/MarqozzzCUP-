@@ -1,5 +1,9 @@
 # MarqozzzCUP — historia zmian list
 
+## 16.12.2026
+- Picony Hotbird — 998 picon
+- Picony Hotbird+Astra — 1739 picon
+
 ## 14.12.2026
 - Hotbird+Astra @marqozzz — lista z 14.12.2026
 - Hotbird @marqozzz — lista z 14.12.2026
