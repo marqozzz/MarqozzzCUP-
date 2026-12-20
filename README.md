@@ -4,6 +4,8 @@ Wtyczka do tunerów z systemem **Enigma2**, która instaluje i aktualizuje polsk
 
 *Enigma2 plugin that installs and updates Polish channel lists (Hot Bird 13°E, Astra 19.2°E) and picons straight from the remote control.*
 
+**Strona: [marqozzzcup.pl](https://marqozzzcup.pl)** – listy do pobrania, picony, częstotliwości kanałów i poradniki.
+
 ## Co potrafi
 
 - **Listy kanałów @marqozzz** – Hot Bird 13°E oraz Hot Bird 13°E + Astra 19,2°E, z bukietami Canal+ i Polsat Box ułożonymi w kolejności operatora.
@@ -30,6 +32,11 @@ Wtyczka do tunerów z systemem **Enigma2**, która instaluje i aktualizuje polsk
 ## Picony
 
 Picony bazują na projekcie Chocholousek (wariant „transparent”). Projekt nie jest już aktualizowany, dlatego nowe i zmienione logo przygotowuje marqozzz w tym samym stylu.
+
+## Strona i kontakt
+
+- Strona: [marqozzzcup.pl](https://marqozzzcup.pl) – opis wtyczki, listy kanałów, picony, [częstotliwości](https://marqozzzcup.pl/kanaly/) i [jak wgrać listę](https://marqozzzcup.pl/jak-wgrac-liste-kanalow-enigma2/).
+- Telegram: [@MarqozzzCUP](https://t.me/MarqozzzCUP) – informacje o aktualizacjach, pytania i zgłoszenia.
 
 ## Historia zmian
 
