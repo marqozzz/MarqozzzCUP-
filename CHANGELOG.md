@@ -1,5 +1,8 @@
 # MarqozzzCUP — historia zmian list
 
+## 21.12.2026
+- Plugin v1.8.2 — nowa ikona wtyczki (logo MarqozzzCUP)
+
 ## 20.12.2026
 - Picony Hotbird — 1003 picon
 - Picony Hotbird+Astra — 1701 picon

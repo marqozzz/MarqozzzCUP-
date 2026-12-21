@@ -19,7 +19,7 @@ _urlreq.install_opener(_opener)
 
 import re
 
-CURRENT_VERSION = "1.8.1"
+CURRENT_VERSION = "1.8.2"
 
 WORKER = "https://marqozzzcup-dl.marqozzz.workers.dev"
 ID_FILE = "/etc/enigma2/marqozzzcup.id"
