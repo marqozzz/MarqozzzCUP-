@@ -1,5 +1,8 @@
 # MarqozzzCUP — historia zmian list
 
+## 24.12.2026
+- Plugin v1.9 — obsługa kanałów IPTV z list, np. TVP VOD (w trakcie testów), krótsze menu list
+
 ## 23.12.2026
 - Picony Hotbird+Astra — 1712 picon
 - Hotbird+Astra @marqozzz — lista z 23.12.2026

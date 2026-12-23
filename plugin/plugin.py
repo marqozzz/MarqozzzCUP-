@@ -6,7 +6,11 @@ from urllib.request import urlopen, urlretrieve
 import zipfile
 import os
 import shutil
+import socket
+import subprocess
+import tempfile
 import threading
+import time
 import uuid
 import urllib.request as _urlreq
 
@@ -19,7 +23,7 @@ _urlreq.install_opener(_opener)
 
 import re
 
-CURRENT_VERSION = "1.8.2"
+CURRENT_VERSION = "1.9"
 
 WORKER = "https://marqozzzcup-dl.marqozzz.workers.dev"
 ID_FILE = "/etc/enigma2/marqozzzcup.id"
@@ -40,6 +44,18 @@ PICON_TMP_ZIP = ".marqozzzcup-picons.zip"
 PICON_PREVIEW_URL = "https://github.com/marqozzz/MarqozzzCUP-/releases/download/v1-PICONY-HB/marqozzzcup-picons-podglad.zip"
 PICON_PREVIEW_DIR = "/tmp/marqozzzcup_podglad"
 PICON_PREVIEW_NAME = re.compile(r"^[^/\\:*?\"<>|]{1,60}\.png$", re.IGNORECASE)
+
+# IPTV on port 8088 (experimental)
+IPTV_TITLE = "Obsluga kanalow IPTV (w trakcie testow)"
+IPTV_PORT = 8088
+IPTV_SCOPE = ("Dziala: kanaly TVP VOD i zwykle strumienie.\n"
+              "Nie dziala: YouTube, Toya GO, VK, Catcast i czesc kamer.")
+IPTV_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "iptv8088.py")
+IPTV_BIN = "/usr/bin/iptv8088.py"
+IPTV_SRV = "/usr/sbin/streamlinksrv"    # full package from the image feed, never touched
+IPTV_TEST_URL = "https://vod.tvp.pl/live,1/tvp-klan,2543049"
+IPTV_TEST_LIMIT = 30
+_iptv_busy = []                 # name of the running operation
 
 try:
     from Components.ActionMap import ActionMap
@@ -99,7 +115,8 @@ def Plugins(**kwargs):
             where=PluginDescriptor.WHERE_PLUGINMENU, 
             fnc=main,
             icon="icon.png"
-        )
+        ),
+        PluginDescriptor(name="MarqozzzCUP IPTV", where=PluginDescriptor.WHERE_SESSIONSTART, fnc=iptvSessionStart)
     ]
 
 def getRemoteVersion():
@@ -138,16 +155,15 @@ def main(session, **kwargs):
     sendPing()
     remote_version = getRemoteVersion()
 
+    # (menu name, daty.txt key, address)
     lists = [
-        ("Hotbird @marqozzz", WORKER + "/dl?list=HB-marqozzz"),
-        ("Hotbird+Astra @marqozzz", WORKER + "/dl?list=HB-ASTRA-marqozzz"),
-        ("Hotbird @Bzyk83 mod. Republika", WORKER + "/dl?list=HB-REPUBLIKA"),
-        ("Hotbird+Astra @Bzyk83 mod. Republika", WORKER + "/dl?list=HB-ASTRA-REPUBLIKA"),
-        ("Hotbird @Bzyk83", WORKER + "/dl?list=HB"),
-        ("Hotbird @Bzyk83 nowy układ", WORKER + "/dl?list=HB-NOWY"),
-        ("Hotbird+Astra @Bzyk83", WORKER + "/dl?list=HB-ASTRA")
+        ("Hotbird @marqozzz", "Hotbird @marqozzz", WORKER + "/dl?list=HB-marqozzz"),
+        ("Hotbird+Astra @marqozzz", "Hotbird+Astra @marqozzz", WORKER + "/dl?list=HB-ASTRA-marqozzz"),
+        # the "Hotbird @Bzyk83" key in daty.txt is the older list, no longer offered here
+        ("Hotbird @Bzyk83", "Hotbird @Bzyk83 nowy układ", WORKER + "/dl?list=HB-NOWY"),
+        ("Hotbird+Astra @Bzyk83", "Hotbird+Astra @Bzyk83", WORKER + "/dl?list=HB-ASTRA")
     ]
-    
+
     dates = getDates()
     lists_display = []
     
@@ -156,8 +172,10 @@ def main(session, **kwargs):
     else:
         lists_display.append(("Plugin aktualny v%s" % CURRENT_VERSION, "CURRENT", None))
     
-    for name, url in lists:
-        date = dates.get(name, "brak daty")
+    lists_display.append((IPTV_TITLE, "IPTV"))
+
+    for name, key, url in lists:
+        date = dates.get(key, "brak daty")
         display = "%s (%s)" % (name, date)
         lists_display.append((display, url))
 
@@ -178,6 +196,8 @@ def choiceCallback(session, choice):
             session.open(MessageBox, text="Masz najnowsza wersja pluginu v%s!" % CURRENT_VERSION, type=MessageBox.TYPE_INFO, timeout=2)
         elif choice[1].startswith("PICONS:"):
             piconPreviewStart(session, choice[1][7:], choice[0])
+        elif choice[1] == "IPTV":
+            iptvMenu(session)
         else:
             url = choice[1]
             full_name = choice[0]
@@ -552,6 +572,238 @@ def piconRestart(session, confirmed):
         os.system("(sleep 5 && killall -9 enigma2) &")
     else:
         session.open(MessageBox, text="Picony pojawia sie po restarcie interfejsu.", type=MessageBox.TYPE_INFO, timeout=4)
+
+# ── IPTV on port 8088 (experimental) ────────────────────────────────────────────
+# About 500 entries of the lists point to http://127.0.0.1:8088/<url>, so something must
+# answer there. The plugin installs the light iptv8088.py: Polish TVP channels and plain
+# streams, no YouTube etc. A streamlinksrv installed by the user is detected and left alone.
+
+def iptvRun(args, timeout, quiet=False):
+    # -> (exit code or None after the time limit, output). The output goes to a file, never
+    # to a pipe: a daemon started on the way would keep the pipe open and block us.
+    env = dict(os.environ)
+    env.pop("LD_PRELOAD", None)     # set by enigma2.sh, only meant for enigma2 itself
+    env["PATH"] = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    with tempfile.TemporaryFile() as out:
+        dst = subprocess.DEVNULL if quiet else out
+        try:
+            p = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=dst, stderr=dst,
+                                 env=env, cwd="/", start_new_session=True)
+        except OSError as e:
+            return 127, str(e)
+        try:
+            rc = p.wait(timeout)
+        except subprocess.TimeoutExpired:
+            rc = None
+            p.kill()
+            p.wait()
+        out.seek(0)
+        text = out.read().decode("utf-8", "replace").strip()
+    print("MarqozzzCUP iptv: %s -> %s" % (" ".join(args), rc))
+    return rc, text
+
+def iptvReason(rc, text):
+    if rc is None:
+        return "przekroczony limit czasu"
+    if "No space left" in text:
+        return "zabraklo miejsca w pamieci dekodera"
+    return (text.splitlines() or ["kod %s" % rc])[-1][:160]
+
+def iptvRunning(name):
+    # is there a process started from a script called <name>?
+    for p in os.listdir("/proc"):
+        if p.isdigit() and int(p) != os.getpid():
+            try:
+                with open("/proc/%s/cmdline" % p, "rb") as f:
+                    args = f.read().decode("utf-8", "replace").split("\0")
+            except (IOError, OSError):
+                continue
+            if any("/" in a and os.path.basename(a) == name for a in args[:5]):
+                return True
+    return False
+
+def iptvPortOpen():
+    s = socket.socket()
+    s.settimeout(1)
+    try:
+        return s.connect_ex(("127.0.0.1", IPTV_PORT)) == 0
+    finally:
+        s.close()
+
+def iptvWaitPort(seconds):
+    end = time.time() + seconds
+    while not iptvPortOpen():
+        if time.time() > end:
+            return False
+        time.sleep(0.3)
+    return True
+
+def iptvVersion(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            m = re.search(r'^VERSION = "([\d.]+)"', f.read(), re.M)
+        return m.group(1) if m else "0"
+    except (IOError, OSError):
+        return None
+
+def iptvState():
+    # -> (kind: ""/"light"/"full", running, text)
+    if os.path.exists(IPTV_SRV):
+        kind, name, script = "full", "streamlinksrv", "streamlinksrv"
+    elif os.path.exists(IPTV_BIN):
+        kind, name, script = "light", "zainstalowana v%s" % iptvVersion(IPTV_BIN), "iptv8088.py"
+    else:
+        return "", False, "brak"
+    running = iptvRunning(script) and iptvPortOpen()
+    return kind, running, "%s, %s" % (name, "dziala" if running else "NIE dziala")
+
+def iptvMenu(session):
+    if _iptv_busy:
+        session.open(MessageBox, text="Trwa jeszcze: %s\nPoczekaj na zakonczenie." % _iptv_busy[0],
+                     type=MessageBox.TYPE_INFO, timeout=5)
+        return
+    session.openWithCallback(lambda c: iptvChosen(session, c), ChoiceBox, title=IPTV_TITLE, list=[
+        ("Stan: %s; wolne %s" % (iptvState()[2], humanSize(freeBytes("/"))), "INFO"),
+        ("Zainstaluj", "INSTALL"),
+        ("Sprawdz dzialanie", "TEST"),
+        ("Odinstaluj", "REMOVE")])
+
+def iptvShow(session, text, error=False):
+    session.openWithCallback(lambda *a: iptvMenu(session), MessageBox, text=text,
+                             type=MessageBox.TYPE_ERROR if error else MessageBox.TYPE_INFO)
+
+def iptvJob(session, name, work):
+    # one operation at a time, also when the progress window was closed with OK
+    if _iptv_busy:
+        iptvMenu(session)
+        return
+    _iptv_busy.append(name)
+
+    def finished(res, err):
+        del _iptv_busy[:]
+        iptvShow(session, "Nie udalo sie: %s\n\n%s" % (name, err) if err else res, bool(err))
+    runInBackground(session, "%s\n%s..." % (IPTV_TITLE, name), lambda job: work(), finished)
+
+def iptvChosen(session, choice):
+    what = choice and choice[1]
+    if not what:
+        return
+    kind, running, state = iptvState()
+    if what == "INFO":
+        iptvShow(session, "Czesc kanalow z listy (np. TVP VOD) potrzebuje programu, ktory dziala w dekoderze "
+                 "na porcie %d. Bez niego jest czarny ekran.\n\n%s\n\nTeraz: %s." % (IPTV_PORT, IPTV_SCOPE, state))
+    elif what == "TEST" and kind:
+        iptvJob(session, "sprawdzanie dzialania", iptvTest)
+    elif what != "INSTALL" and not kind:
+        iptvShow(session, "Obsluga kanalow IPTV nie jest zainstalowana.")
+    elif kind == "full":
+        iptvShow(session, "W dekoderze jest juz pakiet streamlinksrv, ktory obsluguje te kanaly.\nWtyczka go nie zmienia ani nie usuwa.")
+    elif what == "REMOVE":
+        session.openWithCallback(lambda yes: yes and iptvJob(session, "odinstalowanie", iptvRemove),
+            MessageBox, text="Odinstalowac obsluge kanalow IPTV?\n\nTe kanaly z listy przestana dzialac.", type=MessageBox.TYPE_YESNO)
+    elif not kind and iptvPortOpen():
+        iptvShow(session, "Port %d zajmuje inny program, wiec obsluga kanalow IPTV nie moze sie uruchomic." % IPTV_PORT, True)
+    else:
+        session.openWithCallback(lambda yes: yes and iptvJob(session, "instalowanie", iptvInstall),
+            MessageBox, text="%s obsluge kanalow IPTV (12 KB)?\n\n%s\n\nTa funkcja jest jeszcze W TRAKCIE TESTOW."
+            % ("Zainstalowac ponownie" if kind else "Zainstalowac", IPTV_SCOPE), type=MessageBox.TYPE_YESNO)
+
+def iptvInstall():
+    if not os.path.exists(IPTV_SRC):
+        raise Exception("Brak pliku iptv8088.py we wtyczce. Zainstaluj wtyczke ponownie.")
+    if freeBytes("/") < 512 * 1024:
+        raise Exception("Brak miejsca w pamieci dekodera.")
+    rc, text = iptvRun(["python3", IPTV_SRC, "install"], 60)
+    if rc != 0:
+        raise Exception(iptvReason(rc, text))
+    if not iptvWaitPort(10):
+        raise Exception("Program sie nie uruchomil.")
+    return "Obsluga kanalow IPTV zainstalowana i uruchomiona.\nWybierz \"Sprawdz dzialanie\", aby ja przetestowac."
+
+def iptvRemove():
+    rc, text = iptvRun(["python3", IPTV_SRC if os.path.exists(IPTV_SRC) else IPTV_BIN, "uninstall"], 60)
+    if rc != 0 or os.path.exists(IPTV_BIN):
+        raise Exception(iptvReason(rc, text))
+    return "Obsluga kanalow IPTV odinstalowana."
+
+def iptvUpdate():
+    # after a plugin update: replace an installed older iptv8088.py; its settings file is kept
+    old, new = iptvVersion(IPTV_BIN), iptvVersion(IPTV_SRC)
+    if not old or not new or versionTuple(new) <= versionTuple(old) or os.path.exists(IPTV_SRV):
+        return
+    with open(IPTV_BIN, "rb") as f:
+        backup = f.read()
+    try:
+        iptvInstall()
+        print("MarqozzzCUP iptv: %s -> %s" % (old, new))
+    except Exception as e:
+        print("MarqozzzCUP iptv: aktualizacja nieudana: %s" % str(e))
+        with open(IPTV_BIN, "wb") as f:
+            f.write(backup)
+        iptvRun(["python3", IPTV_BIN, "start"], 30, quiet=True)
+
+def iptvSessionStart(*args, **kwargs):
+    # runs once after every start of Enigma2, so also right after a plugin update
+    def work():
+        if _iptv_busy:
+            return
+        _iptv_busy.append("aktualizacja obslugi IPTV")
+        try:
+            iptvUpdate()
+        except Exception as e:
+            print("MarqozzzCUP iptv: %s" % str(e))
+        finally:
+            del _iptv_busy[:]
+    try:
+        if os.path.exists(IPTV_BIN):
+            t = threading.Thread(target=work)
+            t.daemon = True
+            t.start()
+    except Exception:
+        pass
+
+def iptvOnline():
+    try:
+        urlopen("https://vod.tvp.pl/", timeout=8).close()
+        return True
+    except Exception as e:
+        return hasattr(e, "code")   # an HTTP error is an answer too
+
+def iptvTest():
+    kind, running, state = iptvState()
+    note = ""
+    if not running and kind == "light":
+        iptvRun(["python3", IPTV_BIN, "start"], 30, quiet=True)
+        iptvWaitPort(10)
+        running = iptvState()[1]
+        note = "Program nie dzialal, zostal teraz uruchomiony.\n"
+    if not running:
+        raise Exception("Program nie dziala.")
+    began, data = time.time(), b""
+    try:
+        r = urlopen("http://127.0.0.1:%d/%s" % (IPTV_PORT, IPTV_TEST_URL), timeout=IPTV_TEST_LIMIT)
+        try:
+            while len(data) < 2048 and time.time() - began < IPTV_TEST_LIMIT:
+                chunk = r.read(2048 - len(data))
+                if not chunk:
+                    break
+                data += chunk
+        finally:
+            r.close()
+    except Exception as e:
+        if getattr(e, "code", None) == 403:
+            why = "TVP nie udostepnia transmisji w tym kraju"
+        elif not iptvOnline():
+            why = "brak polaczenia z internetem"
+        else:
+            why = str(e)
+        raise Exception("%sKanal testowy TVP Klan nie odpowiada: %s." % (note, why))
+    # 0x47 = MPEG-TS, #EXTM3U = playlist; streamlinksrv may also send MP4 ("ftyp")
+    if data[:1] == b"\x47" or data[:7] == b"#EXTM3U":
+        return "%sOK: kanal testowy TVP Klan nadaje (%.0f s)." % (note, time.time() - began)
+    if data[4:8] == b"ftyp":
+        return "Program odpowiada, ale podaje obraz jako MP4.\nSprawdz na kanale TVP z listy, czy widac obraz."
+    raise Exception("%sProgram nie podal obrazu kanalu testowego." % note)
 
 # Long jobs (30 MB download, unpacking ~2000 files) run in a thread so the GUI does
 # not freeze; an eTimer in the GUI thread waits for the result. The progress box is

@@ -13,6 +13,7 @@ Wtyczka do tunerów z systemem **Enigma2**, która instaluje i aktualizuje polsk
 - **Picony** – komplet logo dopasowany do list, z podglądem przed instalacją, wyborem miejsca zapisu i pytaniem o nadpisanie istniejących plików.
 - **Daty aktualizacji** przy każdej liście i **kopia zapasowa** dotychczasowej listy przed instalacją nowej.
 - **Wczytanie listy bez restartu** albo restart Enigma2 – do wyboru po instalacji.
+- **Obsługa kanałów IPTV (w trakcie testów)** – mały program (12 KB), dzięki któremu działają kanały TVP VOD i zwykłe strumienie z list. Nie obsługuje YouTube, Toya GO, VK, Catcast i części kamer.
 - **Samoaktualizacja** – wtyczka sama informuje o nowej wersji.
 
 ## Instalacja
