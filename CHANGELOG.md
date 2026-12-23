@@ -3,8 +3,8 @@
 ## 23.12.2026
 - Hotbird+Astra @marqozzz — lista z 23.12.2026
 - Hotbird @marqozzz — lista z 23.12.2026
-- Picony Hotbird — 1007 picon
-- Picony Hotbird+Astra — 1705 picon
+- Picony Hotbird — 1014 picon
+- Picony Hotbird+Astra — 1712 picon
 
 ## 22.12.2026
 - Picony Hotbird — 1006 picon
