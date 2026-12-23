@@ -27,6 +27,8 @@ Wtyczka do tunerów z systemem **Enigma2**, która instaluje i aktualizuje polsk
 3. Po komunikacie „zainstalowany” interfejs Enigma2 uruchomi się ponownie sam. Przy błędzie instalator poda przyczynę i niczego nie zmieni.
 4. Otwórz **Menu → Wtyczki → MarqozzzCUP** i wybierz listę albo picony.
 
+Instrukcja ze zrzutami ekranu i rozwiązaniami problemów: [marqozzzcup.pl/plugin/instalacja](https://marqozzzcup.pl/plugin/instalacja/).
+
 ## Na czym działa
 
 Potrzebny jest system z **Pythonem 3.6 lub nowszym**. Sprawdzisz to w Terminalu poleceniem `python3 -V`.
