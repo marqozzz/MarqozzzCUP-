@@ -17,17 +17,32 @@ Wtyczka do tunerów z systemem **Enigma2**, która instaluje i aktualizuje polsk
 
 ## Instalacja
 
-1. Połącz się z tunerem przez Telnet/SSH (np. PuTTY) jako `root` albo otwórz w przeglądarce OpenWebif → **Dodatki → Terminal**.
+1. Otwórz w przeglądarce OpenWebif → **Dodatki → Terminal** albo połącz się przez Telnet/SSH (np. PuTTY). Login: `root`. Na OpenPLi użyj Telnetu lub SSH.
 2. Wklej polecenie i zatwierdź Enterem:
 
    ```sh
    wget -O /tmp/install.sh "https://raw.githubusercontent.com/marqozzz/MarqozzzCUP-/main/install_marqozzzcup.sh" && sh /tmp/install.sh
    ```
 
-3. Po instalacji interfejs Enigma2 uruchomi się ponownie sam.
-4. Otwórz **Menu → Pluginy → MarqozzzCUP** i wybierz listę albo picony.
+3. Po komunikacie „zainstalowany” interfejs Enigma2 uruchomi się ponownie sam. Przy błędzie instalator poda przyczynę i niczego nie zmieni.
+4. Otwórz **Menu → Wtyczki → MarqozzzCUP** i wybierz listę albo picony.
 
-**Wymagania:** obraz Enigma2 z Pythonem 3. Instalacja sprawdzona na różnych dekoderach z obrazem EGAMI.
+## Na czym działa
+
+Potrzebny jest system z **Pythonem 3.6 lub nowszym**. Sprawdzisz to w Terminalu poleceniem `python3 -V`.
+
+| System | Python | Wtyczka |
+|---|---|---|
+| OpenATV 8.0 | 3.14 | ✅ działa |
+| OpenATV 7.6 | 3.13 | ✅ działa |
+| OpenPLi 10.0 | 3.12 | ✅ działa |
+| OpenPLi 9.2 | 3.9 | ✅ działa |
+| OpenViX 6.9 | 3.14 | ✅ działa |
+| EGAMI 11.0 | 3.13 | ✅ działa |
+| OpenPLi 8.3 | 2.7 | ❌ wgraj nowszy system |
+| OpenATV 6.4 | 2.7 | ❌ wgraj nowszy system |
+
+Test z 23.12.2026: oryginalne systemy uruchomione w emulatorze, bez tunera i anteny. EGAMI sprawdzone także na dekoderach.
 
 ## Picony
 
