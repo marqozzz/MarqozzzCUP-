@@ -2,10 +2,10 @@
 
 ## 24.12.2026
 - Plugin v1.9 — obsługa kanałów IPTV z list, np. TVP VOD (w trakcie testów), krótsze menu list
-- Picony Hotbird — 1041 picon
-- Picony Hotbird+Astra — 1737 picon
 - Hotbird+Astra @Bzyk83 mod. Republika — lista z 26.11.2026
 - Hotbird @Bzyk83 mod. Republika — lista z 26.11.2026
+- Picony Hotbird — 1062 picon
+- Picony Hotbird+Astra — 1758 picon
 
 ## 23.12.2026
 - Picony Hotbird+Astra — 1712 picon
