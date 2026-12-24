@@ -23,7 +23,7 @@ _urlreq.install_opener(_opener)
 
 import re
 
-CURRENT_VERSION = "1.9.1"
+CURRENT_VERSION = "1.9.2"
 
 WORKER = "https://marqozzzcup-dl.marqozzz.workers.dev"
 ID_FILE = "/etc/enigma2/marqozzzcup.id"
@@ -34,6 +34,7 @@ PICON_PACKAGES = [
     ("Picony Hotbird", "PICONY-HB"),
     ("Picony Hotbird+Astra", "PICONY-HB-ASTRA"),
 ]
+E2_DIR = "/etc/enigma2/"
 MOUNTS_FILE = "/proc/mounts"
 # (path, may be created) - /picon is only used when it already exists
 PICON_FIXED_DIRS = [("/usr/share/enigma2/picon", True), ("/picon", False)]
@@ -246,12 +247,82 @@ def installList(session, url, full_name):
         os.unlink("/tmp/list.zip")
         shutil.rmtree("/tmp/list_unpack")
         
-        session.openWithCallback(lambda confirmed: restartCallback(session, confirmed),
-                                 MessageBox, text="Lista zainstalowana!\n%s\nPlikow: %d\n\nZrestartowac Enigme2 teraz?" % (full_name, files_copied),
-                                 type=MessageBox.TYPE_YESNO)
+        left = bouquetLeftovers()
+        if left:
+            names = ["- " + name for _, name in left[:8]]
+            if len(left) > 8:
+                names.append("i %d innych" % (len(left) - 8))
+            session.openWithCallback(lambda hide: leftoversCallback(session, hide, left, full_name, files_copied),
+                                     MessageBox, text="Lista wgrana. Na dekoderze sa jeszcze bukiety, ktorych w niej nie ma (%d):\n%s\n\nUkryc je? Jesli nie, zostana na liscie bukietow.\nUkryte przywrocisz w menu listy bukietow." % (len(left), "\n".join(names)),
+                                     type=MessageBox.TYPE_YESNO)
+        else:
+            askRestart(session, full_name, files_copied)
 
     except Exception as e:
         session.open(MessageBox, text="Blad instalacji!\n%s\n%s" % (full_name, str(e)), type=MessageBox.TYPE_ERROR)
+
+def askRestart(session, full_name, files_copied, hidden=0):
+    info = "\nUkryte bukiety: %d" % hidden if hidden else ""
+    session.openWithCallback(lambda confirmed: restartCallback(session, confirmed),
+                             MessageBox, text="Lista zainstalowana!\n%s\nPlikow: %d%s\n\nZrestartowac Enigme2 teraz?" % (full_name, files_copied, info),
+                             type=MessageBox.TYPE_YESNO)
+
+def unlinkedBouquetsShown():
+    # OpenPLi (default) and others (option) add every userbouquet file to the bouquet
+    # list, also files not named in bouquets.tv. With the option off Enigma2 itself
+    # renames such files to *.del, so there is nothing to do here.
+    try:
+        from Components.config import config
+        return str(config.misc.load_unlinked_userbouquets.value).lower() not in ("0", "false", "")
+    except Exception:
+        return False
+
+def readBouquet(name):
+    # (bouquet name, files it links to)
+    try:
+        with open(E2_DIR + name, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except (IOError, OSError):
+        return "", []
+    title = re.match(r"#NAME[ :]*([^\r\n]*)", text)
+    return (title.group(1).strip() if title else ""), re.findall(r'FROM BOUQUET "([^"]+)"', text)
+
+def bouquetLeftovers():
+    # [(file, bouquet name)] - bouquets on the decoder that the new list does not link to
+    out = []
+    try:
+        if not unlinkedBouquetsShown():
+            return out
+        for ext in (".tv", ".radio"):
+            todo = readBouquet("bouquets" + ext)[1]
+            if not todo:                    # no usable index: do not touch anything
+                continue
+            linked = set()
+            while todo:
+                name = todo.pop()
+                if name not in linked:
+                    linked.add(name)
+                    todo.extend(readBouquet(name)[1])
+            for name in sorted(os.listdir(E2_DIR)):
+                if (name.startswith("userbouquet.") and name.endswith(ext) and name not in linked
+                        and name != "userbouquet.LastScanned.tv" and os.path.isfile(E2_DIR + name)):
+                    out.append((name, readBouquet(name)[0] or name))
+    except Exception as e:
+        print("MarqozzzCUP bouquets: %s" % str(e))
+    return out
+
+def leftoversCallback(session, hide, left, full_name, files_copied):
+    # "*.del" is Enigma2's own name for a removed bouquet: "Restore deleted user bouquets"
+    # in the bouquet list menu brings it back.
+    hidden = 0
+    if hide:
+        for name, _ in left:
+            try:
+                os.rename(E2_DIR + name, E2_DIR + name + ".del")
+                hidden += 1
+            except OSError as e:
+                print("MarqozzzCUP hide %s: %s" % (name, str(e)))
+    askRestart(session, full_name, files_copied, hidden)
 
 def reloadServices():
     # Load the new lamedb + bouquets into the running Enigma2 so that a later
