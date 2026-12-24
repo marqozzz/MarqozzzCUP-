@@ -23,7 +23,7 @@ _urlreq.install_opener(_opener)
 
 import re
 
-CURRENT_VERSION = "1.9"
+CURRENT_VERSION = "1.9.1"
 
 WORKER = "https://marqozzzcup-dl.marqozzz.workers.dev"
 ID_FILE = "/etc/enigma2/marqozzzcup.id"
@@ -161,7 +161,9 @@ def main(session, **kwargs):
         ("Hotbird+Astra @marqozzz", "Hotbird+Astra @marqozzz", WORKER + "/dl?list=HB-ASTRA-marqozzz"),
         # the "Hotbird @Bzyk83" key in daty.txt is the older list, no longer offered here
         ("Hotbird @Bzyk83", "Hotbird @Bzyk83 nowy układ", WORKER + "/dl?list=HB-NOWY"),
-        ("Hotbird+Astra @Bzyk83", "Hotbird+Astra @Bzyk83", WORKER + "/dl?list=HB-ASTRA")
+        ("Hotbird @Bzyk83 mod. Republika", "Hotbird @Bzyk83 mod. Republika", WORKER + "/dl?list=HB-REPUBLIKA"),
+        ("Hotbird+Astra @Bzyk83", "Hotbird+Astra @Bzyk83", WORKER + "/dl?list=HB-ASTRA"),
+        ("Hotbird+Astra @Bzyk83 mod. Republika", "Hotbird+Astra @Bzyk83 mod. Republika", WORKER + "/dl?list=HB-ASTRA-REPUBLIKA")
     ]
 
     dates = getDates()

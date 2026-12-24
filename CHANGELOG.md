@@ -1,6 +1,7 @@
 # MarqozzzCUP — historia zmian list
 
 ## 24.12.2026
+- Plugin v1.9.1 — w menu 6 list: doszły Hotbird @Bzyk83 mod. Republika i Hotbird+Astra @Bzyk83 mod. Republika
 - Plugin v1.9 — obsługa kanałów IPTV z list, np. TVP VOD (w trakcie testów), krótsze menu list
 - Hotbird+Astra @Bzyk83 mod. Republika — lista z 26.11.2026
 - Hotbird @Bzyk83 mod. Republika — lista z 26.11.2026
