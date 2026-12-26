@@ -11,9 +11,12 @@ Wtyczka do tunerów z systemem **Enigma2**, która instaluje i aktualizuje polsk
 - **Listy kanałów @marqozzz** – Hot Bird 13°E oraz Hot Bird 13°E + Astra 19,2°E, z bukietami Canal+ i Polsat Box ułożonymi w kolejności operatora.
 - **Listy autorstwa Bzyk83** – oryginały i informacje znajdziesz na [stronie autora](https://enigma2.hswg.pl/listy-kanalow-e2-by-bzyk83/).
 - **Picony** – komplet logo dopasowany do list, z podglądem przed instalacją, wyborem miejsca zapisu i pytaniem o nadpisanie istniejących plików.
-- **Daty aktualizacji** przy każdej liście i **kopia zapasowa** dotychczasowej listy przed instalacją nowej.
+- **Daty aktualizacji** przy każdej liście.
+- **Kopia zapasowa i przywracanie** – przed każdą instalacją wtyczka zapisuje całą dotychczasową listę. W menu „Kopie listy” wrócisz do jednej z 3 ostatnich albo do najstarszej. Gdy zapis się nie uda, poprzednia lista wraca sama.
+- **Twoje ustawienia zostają** – wtyczka pyta, czy zostawić własne Ulubione, i zachowuje blokady kontroli rodzicielskiej.
 - **Wczytanie listy bez restartu** albo restart Enigma2 – do wyboru po instalacji.
-- **Obsługa kanałów IPTV (w trakcie testów)** – mały program (12 KB), dzięki któremu działają kanały TVP VOD i zwykłe strumienie z list. Nie obsługuje YouTube, Toya GO, VK, Catcast i części kamer.
+- **Obsługa kanałów IPTV (w trakcie testów)** – wersja lekka (12 KB) do kanałów TVP VOD i zwykłych strumieni albo pełna ze streamlinkiem (30–50 MB, także YouTube), którą wtyczka instaluje sama, jeśli dekoder ma co najmniej 70 MB wolnego miejsca.
+- **Zgłoszenie problemu** – log wtyczki można wysłać autorowi, ale tylko po obejrzeniu całej treści i potwierdzeniu.
 - **Samoaktualizacja** – wtyczka sama informuje o nowej wersji.
 
 ## Instalacja
@@ -50,6 +53,11 @@ Test z 23.12.2026: oryginalne systemy uruchomione w emulatorze, bez tunera i ant
 ## Picony
 
 Picony bazują na projekcie Chocholousek (wariant „transparent”). Projekt nie jest już aktualizowany, dlatego nowe i zmienione logo przygotowuje marqozzz w tym samym stylu.
+
+## Prywatność
+
+- Przy otwarciu wtyczki i pobieraniu na serwer autora trafia losowy numer dekodera, wersja wtyczki, kraj i nazwa pobieranej listy lub picon. Służy to tylko do liczenia pobrań i czynnych dekoderów. Numer nie pochodzi z adresu MAC ani z numeru seryjnego, a adres IP nie jest zapisywany.
+- Log trafia do autora tylko po Twojej zgodzie. Hasła, adresy IP i adresy strumieni są w nim zamazane, a po 30 dniach zgłoszenie jest usuwane.
 
 ## Strona i kontakt
 

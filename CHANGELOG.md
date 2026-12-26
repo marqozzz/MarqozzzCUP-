@@ -1,5 +1,8 @@
 # MarqozzzCUP — historia zmian list
 
+## 26.12.2026
+- Plugin v2.0 — pełna kopia i przywracanie poprzedniej listy, pytanie o własne Ulubione, automatyczna instalacja streamlinka, zgłaszanie problemów za zgodą użytkownika
+
 ## 24.12.2026
 - Plugin v1.9.2 — po wgraniu listy można ukryć stare bukiety, których w niej nie ma (dotyczy głównie OpenPLi)
 - Plugin v1.9.1 — w menu 6 list: doszły Hotbird @Bzyk83 mod. Republika i Hotbird+Astra @Bzyk83 mod. Republika
