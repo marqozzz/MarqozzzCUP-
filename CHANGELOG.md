@@ -1,5 +1,9 @@
 # MarqozzzCUP — historia zmian list
 
+## 27.12.2026
+- Hotbird+Astra @marqozzz — lista z 27.12.2026
+- Hotbird @marqozzz — lista z 27.12.2026
+
 ## 26.12.2026
 - Plugin v2.0 — pełna kopia i przywracanie poprzedniej listy, pytanie o własne Ulubione, automatyczna instalacja streamlinka, zgłaszanie problemów za zgodą użytkownika
 
